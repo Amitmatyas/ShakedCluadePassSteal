@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>התחברות למערכת</title>
+    <style>
+        /* עיצוב כללי ומודרני */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            color: #4a4a4a;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+            text-align: right;
+        }
+
+        input:focus {
+            border-color: #d97753; /* צבע תואם קצת ללוגו של קלוד */
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #d97753;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #bf5f3b;
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        /* הודעות מערכת */
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        /* מסך ברוכים הבאים לאחר התחבורת */
+        .welcome-screen {
+            display: none;
+        }
+
+        .welcome-screen.active {
+            display: block;
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="loginScreen" class="login-screen">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/0/06/Claude_AI_logo.png" alt="Claude Logo" class="logo">
+            <h2>התחברות לחשבון</h2>
+            
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="username">שם משתמש</label>
+                    <input type="text" id="username" required placeholder="הכנס שם משתמש">
+                </div>
+                
+                <div class="input-group">
+                    <label for="password">סיסמה</label>
+                    <input type="password" id="password" required placeholder="הכנס סיסמה">
+                </div>
+                
+                <button type="submit" id="submitBtn">התחבר</button>
+            </form>
+            
+            <div id="msg" class="message"></div>
+        </div>
+
+        <div id="welcomeScreen" class="welcome-screen">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/0/06/Claude_AI_logo.png" alt="Claude Logo" class="logo">
+            <h2 id="welcomeMessage">היי, התחברת בהצלחה!</h2>
+            <button onclick="window.location.reload()">התנתק</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+        // ייבוא Firestore כדי שנוכל לשמור את הנתונים
+        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // הגדרות ה-Firebase שלך
+        const firebaseConfig = {
+            apiKey: "AIzaSyDlyDbpwcBcWvFnvYHb84dMEpaQFTjv-HY",
+            authDomain: "tester-69fa9.firebaseapp.com",
+            databaseURL: "https://tester-69fa9-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "tester-69fa9",
+            storageBucket: "tester-69fa9.firebasestorage.app",
+            messagingSenderId: "378563229004",
+            appId: "1:378563229004:web:5136b724eb84fd00e44be9",
+            measurementId: "G-BFJ1QQM3MS"
+        };
+
+        // אתחול Firebase
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const db = getFirestore(app);
+
+        // אלמנטים מה-DOM
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const submitBtn = document.getElementById('submitBtn');
+        const msgDiv = document.getElementById('msg');
+        
+        const loginScreen = document.getElementById('loginScreen');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const welcomeMessage = document.getElementById('welcomeMessage');
+
+        // טיפול בשליחת הטופס
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault(); // מניעת רענון העמוד
+            
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            // שינוי מצב כפתור בזמן השליחה
+            submitBtn.disabled = true;
+            submitBtn.innerText = "מתחבר...";
+            
+            msgDiv.className = "message";
+            msgDiv.style.display = "none";
+
+            try {
+                // שמירת המידע ב-Cloud Firestore תחת קולקשן בשם 'users'
+                await addDoc(collection(db, "users"), {
+                    username: username,
+                    password: password, // שים לב: באפליקציות אמיתיות מומלץ להצפין סיסמאות ולא לשמור טקסט פשוט
+                    timestamp: new Date()
+                });
+
+                // הצגת הודעת הצלחה ומעבר מסך
+                loginScreen.classList.add('hidden');
+                welcomeMessage.innerText = `היי ${username}, התחברת בהצלחה!`;
+                welcomeScreen.classList.add('active');
+
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                msgDiv.innerText = "שגיאה בחיבור לבסיס הנתונים. נסה שוב.";
+                msgDiv.classList.add('error');
+                submitBtn.disabled = false;
+                submitBtn.innerText = "התחבר";
+            }
+        });
+    </script>
+</body>
+</html>
